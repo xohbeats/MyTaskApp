@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advanced Task App</title>
+  <!-- Inter Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .modal-overlay {
+      background-color: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center p-4 sm:p-6">
+
+  <!-- Main App Container -->
+  <div id="app-container" class="w-full max-w-2xl bg-gray-800 p-6 sm:p-8 rounded-xl shadow-2xl border border-gray-700">
+    <h1 id="app-title" class="text-4xl sm:text-5xl font-extrabold text-center mb-2 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-600">
+      My Tasks
+    </h1>
+    <p class="text-gray-400 text-center mb-6 text-sm">
+      Your tasks are automatically saved and sorted by priority.
+    </p>
+
+    <div id="user-id-display" class="text-center text-xs text-gray-500 mb-4 truncate hidden"></div>
+
+    <!-- Search and View Toggle -->
+    <div class="flex justify-between items-center mb-6">
+      <div class="relative flex-1 mr-4">
+        <input id="search-input" type="text" placeholder="Search tasks..." class="w-full px-4 py-3 pl-10 bg-gray-700 border border-gray-600 rounded-md text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </div>
+      <button id="view-toggle-btn" class="p-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md transition-colors duration-200" title="Switch View">
+        <svg id="view-toggle-icon-calendar" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <svg id="view-toggle-icon-list" class="hidden" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      </button>
+    </div>
+
+    <!-- Task Form and Filter Buttons -->
+    <div id="list-view-controls">
+      <form id="task-form" class="flex flex-col sm:flex-row flex-wrap gap-4 mb-8">
+        <input id="new-task-text" type="text" placeholder="Add a new task..." class="flex-1 min-w-0 px-4 py-3 bg-gray-700 border border-gray-600 rounded-md text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <select id="new-task-priority" class="px-4 py-3 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="Low">Low Priority</option>
+          <option value="Medium">Medium Priority</option>
+          <option value="High">High Priority</option>
+        </select>
+        <input id="new-task-due-date" type="date" class="px-4 py-3 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <div class="flex items-center space-x-2">
+          <input id="is-recurring" type="checkbox" class="form-checkbox h-5 w-5 text-indigo-500 bg-gray-700 border-gray-600 rounded-md">
+          <label class="text-gray-400">Recurring</label>
+          <select id="recurring-frequency" class="px-2 py-1 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none">
+            <option value="Daily">Daily</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly">Monthly</option>
+          </select>
+        </div>
+        <button type="submit" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-md shadow-lg transition-colors duration-200 w-full sm:w-auto">
+          Add Task
+        </button>
+      </form>
+      <div id="filter-buttons" class="flex justify-center space-x-4 mb-8">
+        <button data-filter="All" class="px-4 py-2 rounded-md font-medium transition-colors duration-200 bg-blue-600 text-white">All</button>
+        <button data-filter="Incomplete" class="px-4 py-2 rounded-md font-medium transition-colors duration-200 bg-gray-700 text-gray-300 hover:bg-gray-600">Incomplete</button>
+        <button data-filter="Completed" class="px-4 py-2 rounded-md font-medium transition-colors duration-200 bg-gray-700 text-gray-300 hover:bg-gray-600">Completed</button>
+      </div>
+    </div>
+
+    <!-- Main Content Area (Task List or Calendar) -->
+    <div id="main-content" class="w-full">
+      <div id="loading-indicator" class="text-center text-gray-400 text-lg">Loading tasks...</div>
+      <ul id="task-list" class="space-y-4"></ul>
+      <div id="calendar-view" class="hidden"></div>
+    </div>
+  </div>
+
+  <!-- Modal Templates -->
+  <template id="alert-modal-template">
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 modal-overlay">
+      <div class="bg-gray-800 p-6 rounded-lg shadow-xl border border-gray-700 max-w-sm w-full">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-xl font-semibold text-white">Alert</h3>
+          <button class="close-modal-btn text-gray-400 hover:text-white transition-colors duration-200">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+          </button>
+        </div>
+        <p class="modal-message text-gray-300 mb-6"></p>
+        <div class="text-right">
+          <button class="close-modal-btn px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md shadow-sm transition-colors duration-200">
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="day-tasks-modal-template">
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 modal-overlay">
+      <div class="bg-gray-800 p-6 rounded-lg shadow-xl border border-gray-700 max-w-md w-full">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="modal-title text-xl font-semibold text-white"></h3>
+          <button class="close-modal-btn text-gray-400 hover:text-white transition-colors duration-200">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+          </button>
+        </div>
+        <ul class="tasks-list space-y-2"></ul>
+      </div>
+    </div>
+  </template>
+
+  <template id="name-input-modal-template">
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70 modal-overlay">
+      <div class="bg-gray-800 p-8 rounded-xl shadow-2xl border border-gray-700 w-full max-w-sm">
+        <h3 class="text-2xl font-bold text-white mb-4 text-center">Welcome!</h3>
+        <p class="text-gray-400 mb-6 text-center">Enter a name to personalize your experience.</p>
+        <div class="relative mb-4">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input id="name-input" type="text" placeholder="Your Name" class="w-full pl-10 pr-4 py-3 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <button id="save-name-btn" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-md shadow-lg transition-colors duration-200">
+          Save Name
+        </button>
+      </div>
+    </div>
+  </template>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { format, isToday, isYesterday, parseISO, eachDayOfInterval, startOfMonth, endOfMonth, addDays, addWeeks, addMonths, startOfWeek, endOfWeek, isSameMonth, isSameDay } from "https://cdn.skypack.dev/date-fns@2.28.0";
+
+    // Global variables for application state
+    let db;
+    let auth;
+    let userId = null;
+    let tasks = [];
+    let filterStatus = 'All';
+    let searchTerm = '';
+    let currentView = 'list';
+    let currentMonth = new Date();
+    let editingTaskId = null;
+    let userName = null;
+    let alertModal = null;
+    let dayTasksModal = null;
+    let nameInputModal = null;
+
+    // DOM Elements
+    const appTitleEl = document.getElementById('app-title');
+    const userIdDisplayEl = document.getElementById('user-id-display');
+    const searchInputEl = document.getElementById('search-input');
+    const viewToggleBtn = document.getElementById('view-toggle-btn');
+    const viewToggleIconCalendar = document.getElementById('view-toggle-icon-calendar');
+    const viewToggleIconList = document.getElementById('view-toggle-icon-list');
+    const listViewControls = document.getElementById('list-view-controls');
+    const taskForm = document.getElementById('task-form');
+    const newTaskTextEl = document.getElementById('new-task-text');
+    const newTaskPriorityEl = document.getElementById('new-task-priority');
+    const newTaskDueDateEl = document.getElementById('new-task-due-date');
+    const isRecurringEl = document.getElementById('is-recurring');
+    const recurringFrequencyEl = document.getElementById('recurring-frequency');
+    const filterButtonsContainer = document.getElementById('filter-buttons');
+    const mainContentEl = document.getElementById('main-content');
+    const loadingIndicatorEl = document.getElementById('loading-indicator');
+    const taskListEl = document.getElementById('task-list');
+    const calendarViewEl = document.getElementById('calendar-view');
+
+    // Utility functions for UI
+    function showModal(templateId, callback) {
+        const template = document.getElementById(templateId);
+        const modal = template.content.cloneNode(true).firstElementChild;
+        document.body.appendChild(modal);
+        callback(modal);
+        modal.querySelectorAll('.close-modal-btn').forEach(btn => {
+            btn.onclick = () => {
+                modal.remove();
+            };
+        });
+        return modal;
+    }
+
+    function showAlert(message) {
+        if (alertModal) {
+            alertModal.remove();
+        }
+        alertModal = showModal('alert-modal-template', (modal) => {
+            modal.querySelector('.modal-message').textContent = message;
+        });
+    }
+
+    // --- Firebase & App Initialization ---
+    async function initApp() {
+      // Check for saved user name
+      const savedName = localStorage.getItem('userName');
+      if (savedName) {
+        userName = savedName;
+        updateTitle();
+      } else {
+        showNameInputModal();
+      }
+
+      // Initialize Firebase
+      try {
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        onAuthStateChanged(auth, async (user) => {
+          if (user) {
+            userId = user.uid;
+            startListeningForTasks();
+          } else {
+            // Sign in anonymously if no auth token is provided by the environment
+            try {
+              if (initialAuthToken) {
+                const userCredential = await signInWithCustomToken(auth, initialAuthToken);
+                userId = userCredential.user.uid;
+              } else {
+                const userCredential = await signInAnonymously(auth);
+                userId = userCredential.user.uid;
+              }
+              startListeningForTasks();
+            } catch (e) {
+              console.error("Authentication failed:", e);
+              showAlert("Failed to authenticate. Please try again.");
+              loadingIndicatorEl.textContent = "Failed to load tasks.";
+            }
+          }
+        });
+      } catch (e) {
+        console.error("Firebase initialization failed:", e);
+        showAlert("Failed to initialize Firebase. Please check the configuration.");
+        loadingIndicatorEl.textContent = "Failed to load tasks.";
+      }
+    }
+
+    // --- Firestore Data Listener ---
+    function startListeningForTasks() {
+      if (!db || !userId) return;
+      const tasksCollectionRef = collection(db, `artifacts/${__app_id}/users/${userId}/tasks`);
+      onSnapshot(tasksCollectionRef, (snapshot) => {
+        tasks = snapshot.docs.map(doc => {
+          const data = doc.data();
+          return { id: doc.id, ...data, subtasks: data.subtasks || [] };
+        });
+        tasks.sort((a, b) => {
+          const priorityOrder = { 'High': 3, 'Medium': 2, 'Low': 1 };
+          const priorityDiff = priorityOrder[b.priority] - priorityOrder[a.priority];
+          if (priorityDiff !== 0) return priorityDiff;
+          const dateA = a.dueDate ? new Date(a.dueDate) : new Date(8640000000000000);
+          const dateB = b.dueDate ? new Date(b.dueDate) : new Date(8640000000000000);
+          return dateA - dateB;
+        });
+        renderApp();
+      }, (e) => {
+        console.error("Error fetching tasks:", e);
+        showAlert("Failed to fetch tasks. Please refresh the page.");
+        loadingIndicatorEl.textContent = "Failed to load tasks.";
+      });
+    }
+
+    // --- CRUD Operations ---
+    async function handleAddTask(e) {
+      e.preventDefault();
+      const text = newTaskTextEl.value.trim();
+      const priority = newTaskPriorityEl.value;
+      const dueDate = newTaskDueDateEl.value.trim();
+      const isRecurring = isRecurringEl.checked;
+      const recurringFrequency = isRecurring ? recurringFrequencyEl.value : null;
+
+      if (!text || !dueDate || !userId || !db) {
+        showAlert('Please enter a task, priority, and due date.');
+        return;
+      }
+      try {
+        const tasksCollectionRef = collection(db, `artifacts/${__app_id}/users/${userId}/tasks`);
+        await addDoc(tasksCollectionRef, {
+          text,
+          completed: false,
+          priority,
+          dueDate,
+          isRecurring,
+          recurringFrequency,
+          subtasks: [],
+          createdAt: new Date().toISOString()
+        });
+        taskForm.reset();
+        isRecurringEl.checked = false;
+        recurringFrequencyEl.style.display = 'none';
+      } catch (e) {
+        console.error("Error adding document:", e);
+        showAlert("Failed to add task. Please try again.");
+      }
+    }
+
+    async function toggleComplete(id, currentStatus, isTaskRecurring, recurringFreq, dueDate) {
+      if (!userId || !db) {
+        showAlert('Application is not ready. Please wait.');
+        return;
+      }
+      try {
+        const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, id);
+        await updateDoc(taskDocRef, { completed: !currentStatus });
+
+        if (isTaskRecurring && !currentStatus) {
+          let newDueDate;
+          const currentDueDate = parseISO(dueDate);
+          switch (recurringFreq) {
+            case 'Daily': newDueDate = format(addDays(currentDueDate, 1), 'yyyy-MM-dd'); break;
+            case 'Weekly': newDueDate = format(addWeeks(currentDueDate, 1), 'yyyy-MM-dd'); break;
+            case 'Monthly': newDueDate = format(addMonths(currentDueDate, 1), 'yyyy-MM-dd'); break;
+            default: newDueDate = dueDate;
+          }
+
+          const taskToCopy = tasks.find(t => t.id === id);
+          if (taskToCopy) {
+            const tasksCollectionRef = collection(db, `artifacts/${__app_id}/users/${userId}/tasks`);
+            await addDoc(tasksCollectionRef, {
+              ...taskToCopy,
+              text: taskToCopy.text,
+              completed: false,
+              dueDate: newDueDate,
+              subtasks: taskToCopy.subtasks.map(sub => ({...sub, completed: false})),
+              createdAt: new Date().toISOString(),
+              isRecurring: true,
+              recurringFrequency: recurringFreq,
+            });
+          }
+        }
+      } catch (e) {
+        console.error("Error updating document:", e);
+        showAlert("Failed to update task. Please try again.");
+      }
+    }
+
+    async function deleteTask(id) {
+      if (!userId || !db) {
+        showAlert('Application is not ready. Please wait.');
+        return;
+      }
+      try {
+        const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, id);
+        await deleteDoc(taskDocRef);
+      } catch (e) {
+        console.error("Error deleting document:", e);
+        showAlert("Failed to delete task. Please try again.");
+      }
+    }
+
+    // --- Subtask Operations ---
+    async function addSubtask(taskId, text) {
+        if (!text.trim() || !userId || !db) return;
+        try {
+            const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, taskId);
+            const task = tasks.find(t => t.id === taskId);
+            const newSubtasks = [...task.subtasks, { text: text.trim(), completed: false }];
+            await updateDoc(taskDocRef, { subtasks: newSubtasks });
+        } catch (e) {
+            console.error("Error adding subtask:", e);
+            showAlert("Failed to add subtask. Please try again.");
+        }
+    }
+
+    async function toggleSubtask(taskId, subtaskIndex, currentStatus) {
+        if (!userId || !db) return;
+        try {
+            const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, taskId);
+            const task = tasks.find(t => t.id === taskId);
+            const updatedSubtasks = [...task.subtasks];
+            updatedSubtasks[subtaskIndex].completed = !currentStatus;
+            await updateDoc(taskDocRef, { subtasks: updatedSubtasks });
+        } catch (e) {
+            console.error("Error toggling subtask:", e);
+            showAlert("Failed to toggle subtask. Please try again.");
+        }
+    }
+
+    async function deleteSubtask(taskId, subtaskIndex) {
+        if (!userId || !db) return;
+        try {
+            const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, taskId);
+            const task = tasks.find(t => t.id === taskId);
+            const updatedSubtasks = task.subtasks.filter((_, index) => index !== subtaskIndex);
+            await updateDoc(taskDocRef, { subtasks: updatedSubtasks });
+        } catch (e) {
+            console.error("Error deleting subtask:", e);
+            showAlert("Failed to delete subtask. Please try again.");
+        }
+    }
+
+    // --- UI Rendering Functions ---
+    function renderApp() {
+      loadingIndicatorEl.style.display = 'none';
+      if (currentView === 'list') {
+        renderTasksList();
+      } else {
+        renderCalendar();
+      }
+      updateTitle();
+      updateUserIdDisplay();
+    }
+
+    function updateTitle() {
+      if (userName) {
+        appTitleEl.textContent = `${userName}'s Tasks`;
+      } else {
+        appTitleEl.textContent = 'My Tasks';
+      }
+    }
+
+    function updateUserIdDisplay() {
+        if (userId) {
+            userIdDisplayEl.textContent = `User ID: ${userId}`;
+            userIdDisplayEl.style.display = 'block';
+        } else {
+            userIdDisplayEl.style.display = 'none';
+        }
+    }
+
+    function renderTasksList() {
+      taskListEl.innerHTML = '';
+      calendarViewEl.classList.add('hidden');
+      taskListEl.classList.remove('hidden');
+      listViewControls.classList.remove('hidden');
+
+      const filteredTasks = tasks.filter(task => {
+        const matchesStatus = (filterStatus === 'All') ||
+          (filterStatus === 'Completed' && task.completed) ||
+          (filterStatus === 'Incomplete' && !task.completed);
+        const matchesSearch = task.text.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          task.subtasks.some(subtask => subtask.text.toLowerCase().includes(searchTerm.toLowerCase()));
+        return matchesStatus && matchesSearch;
+      });
+
+      if (filteredTasks.length === 0) {
+        taskListEl.innerHTML = `<div class="text-center text-gray-400 text-lg">No tasks found.</div>`;
+        return;
+      }
+
+      filteredTasks.forEach(task => {
+        const li = document.createElement('li');
+        li.className = `flex flex-col p-4 rounded-lg shadow-md transition-colors duration-300 ${task.completed ? 'bg-gray-700 border-l-4 border-green-500' : 'bg-gray-800 border-l-4 border-blue-500'}`;
+
+        const priorityColors = { 'High': 'text-red-400', 'Medium': 'text-yellow-400', 'Low': 'text-green-400' };
+        const dueDateText = task.dueDate ? formatDueDate(task.dueDate) : '';
+
+        const taskHtml = `
+          <div class="flex items-start sm:items-center justify-between w-full mb-2 sm:mb-0">
+            <div class="flex items-center space-x-4 flex-1">
+              <input type="checkbox" data-task-id="${task.id}" ${task.completed ? 'checked' : ''} class="form-checkbox h-5 w-5 text-green-500 bg-gray-700 border-gray-600 rounded-md focus:ring-green-500 cursor-pointer">
+              ${editingTaskId === task.id ?
+                `<input type="text" value="${task.text}" data-edit-id="${task.id}" class="flex-1 px-2 py-1 bg-gray-700 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500">` :
+                `<span class="flex-1 text-lg font-medium ${task.completed ? 'line-through text-gray-500' : 'text-gray-200'}">${task.text}</span>`
+              }
+              <span class="${priorityColors[task.priority]} text-sm font-semibold ml-2 sm:ml-0">${task.priority}</span>
+            </div>
+            <div class="flex items-center space-x-2 ml-4">
+              ${editingTaskId === task.id ?
+                `<button data-action="save" data-task-id="${task.id}" class="p-2 text-green-400 hover:text-green-500 transition-colors duration-200 rounded-full hover:bg-gray-700"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>
+                <button data-action="cancel" class="p-2 text-red-400 hover:text-red-500 transition-colors duration-200 rounded-full hover:bg-gray-700"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` :
+                `
+                ${dueDateText ? `<div class="flex items-center text-sm text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${dueDateText}</div>` : ''}
+                <button data-action="edit" data-task-id="${task.id}" class="p-2 text-blue-400 hover:text-blue-500 transition-colors duration-200 rounded-full hover:bg-gray-700"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>
+                <button data-action="delete" data-task-id="${task.id}" class="p-2 text-red-400 hover:text-red-500 transition-colors duration-200 rounded-full hover:bg-gray-700"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>`
+              }
+            </div>
+          </div>
+          <div class="w-full mt-4 pl-8">
+            <h4 class="text-gray-400 text-sm font-semibold mb-2">Subtasks</h4>
+            <ul data-subtasks-list="${task.id}" class="space-y-2">
+              ${task.subtasks.map((subtask, index) => `
+                <li class="flex items-center justify-between text-sm">
+                  <div class="flex items-center flex-grow">
+                    <input type="checkbox" data-subtask-toggle="${task.id}-${index}" ${subtask.completed ? 'checked' : ''} class="form-checkbox h-4 w-4 text-green-500 bg-gray-700 border-gray-600 rounded-sm focus:ring-green-500 cursor-pointer mr-2">
+                    <span class="${subtask.completed ? 'line-through text-gray-500' : 'text-gray-300'}">${subtask.text}</span>
+                  </div>
+                  <div class="flex items-center space-x-1">
+                    <button data-subtask-delete="${task.id}-${index}" class="p-1 text-red-400 hover:text-red-500"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+                  </div>
+                </li>
+              `).join('')}
+            </ul>
+            <div class="flex items-center mt-2">
+              <input type="text" placeholder="New subtask..." data-subtask-input="${task.id}" class="flex-1 px-2 py-1 bg-gray-700 border border-gray-600 rounded-md text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500">
+              <button data-subtask-add="${task.id}" class="p-1 text-indigo-400 hover:text-indigo-500 ml-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+
+        li.innerHTML = taskHtml;
+        taskListEl.appendChild(li);
+      });
+    }
+
+    function renderCalendar() {
+      taskListEl.classList.add('hidden');
+      listViewControls.classList.add('hidden');
+      calendarViewEl.classList.remove('hidden');
+
+      const daysInMonth = eachDayOfInterval({
+        start: startOfWeek(startOfMonth(currentMonth)),
+        end: endOfWeek(endOfMonth(currentMonth))
+      });
+
+      const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+      const calendarHtml = `
+        <div class="flex justify-between items-center mb-4">
+          <button id="prev-month-btn" class="text-gray-400 hover:text-white transition-colors duration-200">&lt;</button>
+          <h2 class="text-xl font-semibold">${format(currentMonth, 'MMMM yyyy')}</h2>
+          <button id="next-month-btn" class="text-gray-400 hover:text-white transition-colors duration-200">&gt;</button>
+        </div>
+        <div class="grid grid-cols-7 text-center text-gray-400 mb-2 font-semibold">
+          ${daysOfWeek.map(day => `<div>${day}</div>`).join('')}
+        </div>
+        <div class="grid grid-cols-7 gap-1">
+          ${daysInMonth.map(day => {
+            const dayTasks = tasks.filter(task => task.dueDate && isSameDay(parseISO(task.dueDate), day));
+            const isCurrentMonth = isSameMonth(day, currentMonth);
+            const isTodayDay = isToday(day);
+            const priorityColors = { 'High': 'text-red-400', 'Medium': 'text-yellow-400', 'Low': 'text-green-400' };
+
+            return `
+              <div data-day="${day.toISOString()}" class="p-2 h-24 rounded-lg cursor-pointer transition-colors duration-200
+                ${isCurrentMonth ? 'bg-gray-800 hover:bg-gray-700 text-white' : 'bg-gray-700 text-gray-500'}
+                ${isTodayDay ? 'border-2 border-blue-500' : 'border border-transparent'}">
+                <div class="text-sm font-medium">${format(day, 'd')}</div>
+                <div class="text-xs mt-1">
+                  ${dayTasks.slice(0, 3).map(task => `
+                    <div class="truncate ${task.completed ? 'text-gray-500' : priorityColors[task.priority]}">
+                      ${task.text}
+                    </div>
+                  `).join('')}
+                  ${dayTasks.length > 3 ? `<div class="text-gray-400">+ ${dayTasks.length - 3} more</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      calendarViewEl.innerHTML = calendarHtml;
+
+      // Add event listeners for calendar navigation and day clicks
+      document.getElementById('prev-month-btn').onclick = () => {
+        currentMonth = addMonths(currentMonth, -1);
+        renderCalendar();
+      };
+      document.getElementById('next-month-btn').onclick = () => {
+        currentMonth = addMonths(currentMonth, 1);
+        renderCalendar();
+      };
+      calendarViewEl.querySelectorAll('[data-day]').forEach(el => {
+        el.onclick = () => {
+          const date = parseISO(el.dataset.day);
+          const dayTasks = tasks.filter(task => task.dueDate && isSameDay(parseISO(task.dueDate), date));
+          showDayTasksModal(date, dayTasks);
+        };
+      });
+    }
+
+    function showDayTasksModal(date, dayTasks) {
+        if (dayTasksModal) {
+            dayTasksModal.remove();
+        }
+        dayTasksModal = showModal('day-tasks-modal-template', (modal) => {
+            modal.querySelector('.modal-title').textContent = `Tasks for ${format(date, 'MMM d, yyyy')}`;
+            const tasksListEl = modal.querySelector('.tasks-list');
+            if (dayTasks.length === 0) {
+                tasksListEl.innerHTML = '<p class="text-gray-400">No tasks for this day.</p>';
+            } else {
+                tasksListEl.innerHTML = dayTasks.map(task => {
+                    const priorityColor = { 'High': 'text-red-400', 'Medium': 'text-yellow-400', 'Low': 'text-green-400' };
+                    return `
+                        <li class="text-gray-300">
+                            <span class="text-sm font-semibold mr-2 ${priorityColor[task.priority]}">●</span>
+                            <span class="${task.completed ? 'line-through' : ''}">${task.text}</span>
+                        </li>
+                    `;
+                }).join('');
+            }
+        });
+    }
+    
+    function showNameInputModal() {
+        if (nameInputModal) {
+            nameInputModal.remove();
+        }
+        nameInputModal = showModal('name-input-modal-template', (modal) => {
+            const saveBtn = modal.querySelector('#save-name-btn');
+            const nameInput = modal.querySelector('#name-input');
+            const handleSave = () => {
+                const name = nameInput.value.trim();
+                if (name) {
+                    localStorage.setItem('userName', name);
+                    userName = name;
+                    updateTitle();
+                    modal.remove();
+                }
+            };
+            saveBtn.onclick = handleSave;
+            nameInput.onkeydown = (e) => {
+                if (e.key === 'Enter') {
+                    handleSave();
+                }
+            };
+        });
+    }
+
+    // --- Event Listeners ---
+    window.onload = () => {
+      initApp();
+      isRecurringEl.checked = false;
+      recurringFrequencyEl.style.display = 'none';
+    };
+
+    taskForm.addEventListener('submit', handleAddTask);
+
+    isRecurringEl.addEventListener('change', (e) => {
+      recurringFrequencyEl.style.display = e.target.checked ? 'block' : 'none';
+    });
+
+    viewToggleBtn.addEventListener('click', () => {
+      currentView = currentView === 'list' ? 'calendar' : 'list';
+      viewToggleIconCalendar.classList.toggle('hidden', currentView !== 'list');
+      viewToggleIconList.classList.toggle('hidden', currentView === 'list');
+      renderApp();
+    });
+
+    searchInputEl.addEventListener('input', (e) => {
+      searchTerm = e.target.value.toLowerCase();
+      renderApp();
+    });
+
+    filterButtonsContainer.addEventListener('click', (e) => {
+      if (e.target.tagName === 'BUTTON') {
+        filterStatus = e.target.dataset.filter;
+        filterButtonsContainer.querySelectorAll('button').forEach(btn => {
+          btn.classList.remove('bg-blue-600', 'text-white');
+          btn.classList.add('bg-gray-700', 'text-gray-300', 'hover:bg-gray-600');
+        });
+        e.target.classList.remove('bg-gray-700', 'text-gray-300', 'hover:bg-gray-600');
+        e.target.classList.add('bg-blue-600', 'text-white');
+        renderApp();
+      }
+    });
+
+    taskListEl.addEventListener('click', (e) => {
+      const target = e.target.closest('button');
+      if (!target) return;
+
+      const taskId = target.dataset.taskId;
+      const subtaskParts = target.dataset.subtaskDelete ? target.dataset.subtaskDelete.split('-') : [];
+      const subtaskIndex = subtaskParts.length > 1 ? parseInt(subtaskParts[1]) : -1;
+      
+      const task = tasks.find(t => t.id === taskId);
+      
+      if (target.dataset.action === 'edit') {
+        editingTaskId = taskId;
+        renderTasksList();
+      } else if (target.dataset.action === 'delete') {
+        deleteTask(taskId);
+      } else if (target.dataset.action === 'save') {
+        const input = document.querySelector(`[data-edit-id="${taskId}"]`);
+        if (input) {
+            saveEditedTask(taskId, input.value);
+        }
+      } else if (target.dataset.action === 'cancel') {
+        editingTaskId = null;
+        renderTasksList();
+      } else if (target.dataset.subtaskAdd) {
+        const input = document.querySelector(`[data-subtask-input="${target.dataset.subtaskAdd}"]`);
+        if (input && input.value) {
+            addSubtask(target.dataset.subtaskAdd, input.value);
+            input.value = '';
+        }
+      } else if (target.dataset.subtaskDelete) {
+        deleteSubtask(subtaskParts[0], subtaskIndex);
+      }
+    });
+
+    taskListEl.addEventListener('change', (e) => {
+      const target = e.target;
+      if (target.type === 'checkbox') {
+          if (target.dataset.taskId) {
+              const task = tasks.find(t => t.id === target.dataset.taskId);
+              if (task) {
+                  toggleComplete(task.id, task.completed, task.isRecurring, task.recurringFrequency, task.dueDate);
+              }
+          } else if (target.dataset.subtaskToggle) {
+              const subtaskParts = target.dataset.subtaskToggle.split('-');
+              const taskId = subtaskParts[0];
+              const subtaskIndex = parseInt(subtaskParts[1]);
+              const task = tasks.find(t => t.id === taskId);
+              if (task && task.subtasks[subtaskIndex]) {
+                  toggleSubtask(taskId, subtaskIndex, task.subtasks[subtaskIndex].completed);
+              }
+          }
+      }
+    });
+
+    taskListEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.dataset.subtaskInput) {
+        e.preventDefault();
+        const taskId = e.target.dataset.subtaskInput;
+        const text = e.target.value;
+        addSubtask(taskId, text);
+        e.target.value = '';
+      }
+    });
+
+    async function saveEditedTask(id, text) {
+        if (!text.trim()) {
+            showAlert('Task cannot be empty.');
+            return;
+        }
+        if (!userId || !db) {
+            showAlert('Application is not ready. Please wait.');
+            return;
+        }
+        try {
+            const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, id);
+            await updateDoc(taskDocRef, { text: text });
+            editingTaskId = null;
+            renderTasksList();
+        } catch (e) {
+            console.error("Error saving edited document:", e);
+            showAlert("Failed to save task. Please try again.");
+        }
+    }
+
+    // Date formatting helper
+    function formatDueDate(dateString) {
+      if (!dateString) return null;
+      const date = parseISO(dateString);
+      if (isToday(date)) return 'Today';
+      if (isYesterday(date)) return 'Yesterday';
+      return format(date, 'MMM d, yyyy');
+    }
+  </script>
+</body>
+</html>
