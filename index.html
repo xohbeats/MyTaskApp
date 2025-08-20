@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Advanced Task App</title>
+  <title>Advanced Local Task App</title>
   <!-- Inter Font -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <!-- Tailwind CSS -->
@@ -26,10 +26,8 @@
       My Tasks
     </h1>
     <p class="text-gray-400 text-center mb-6 text-sm">
-      Your tasks are automatically saved and sorted by priority.
+      Your tasks are saved locally on this device.
     </p>
-
-    <div id="user-id-display" class="text-center text-xs text-gray-500 mb-4 truncate hidden"></div>
 
     <!-- Search and View Toggle -->
     <div class="flex justify-between items-center mb-6">
@@ -75,7 +73,7 @@
 
     <!-- Main Content Area (Task List or Calendar) -->
     <div id="main-content" class="w-full">
-      <div id="loading-indicator" class="text-center text-gray-400 text-lg">Loading tasks...</div>
+      <div id="loading-indicator" class="text-center text-gray-400 text-lg hidden"></div>
       <ul id="task-list" class="space-y-4"></ul>
       <div id="calendar-view" class="hidden"></div>
     </div>
@@ -132,15 +130,9 @@
   </template>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
     import { format, isToday, isYesterday, parseISO, eachDayOfInterval, startOfMonth, endOfMonth, addDays, addWeeks, addMonths, startOfWeek, endOfWeek, isSameMonth, isSameDay } from "https://cdn.skypack.dev/date-fns@2.28.0";
 
     // Global variables for application state
-    let db;
-    let auth;
-    let userId = null;
     let tasks = [];
     let filterStatus = 'All';
     let searchTerm = '';
@@ -154,7 +146,6 @@
 
     // DOM Elements
     const appTitleEl = document.getElementById('app-title');
-    const userIdDisplayEl = document.getElementById('user-id-display');
     const searchInputEl = document.getElementById('search-input');
     const viewToggleBtn = document.getElementById('view-toggle-btn');
     const viewToggleIconCalendar = document.getElementById('view-toggle-icon-calendar');
@@ -168,7 +159,6 @@
     const recurringFrequencyEl = document.getElementById('recurring-frequency');
     const filterButtonsContainer = document.getElementById('filter-buttons');
     const mainContentEl = document.getElementById('main-content');
-    const loadingIndicatorEl = document.getElementById('loading-indicator');
     const taskListEl = document.getElementById('task-list');
     const calendarViewEl = document.getElementById('calendar-view');
 
@@ -195,9 +185,21 @@
         });
     }
 
-    // --- Firebase & App Initialization ---
-    async function initApp() {
-      // Check for saved user name
+    // --- Local Storage & App Initialization ---
+    function saveTasksToLocalStorage() {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function loadTasksFromLocalStorage() {
+      const storedTasks = localStorage.getItem('tasks');
+      if (storedTasks) {
+        tasks = JSON.parse(storedTasks);
+      } else {
+        tasks = [];
+      }
+    }
+
+    function initApp() {
       const savedName = localStorage.getItem('userName');
       if (savedName) {
         userName = savedName;
@@ -206,72 +208,12 @@
         showNameInputModal();
       }
 
-      // Initialize Firebase
-      try {
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
-        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        auth = getAuth(app);
-
-        onAuthStateChanged(auth, async (user) => {
-          if (user) {
-            userId = user.uid;
-            startListeningForTasks();
-          } else {
-            // Sign in anonymously if no auth token is provided by the environment
-            try {
-              if (initialAuthToken) {
-                const userCredential = await signInWithCustomToken(auth, initialAuthToken);
-                userId = userCredential.user.uid;
-              } else {
-                const userCredential = await signInAnonymously(auth);
-                userId = userCredential.user.uid;
-              }
-              startListeningForTasks();
-            } catch (e) {
-              console.error("Authentication failed:", e);
-              showAlert("Failed to authenticate. Please try again.");
-              loadingIndicatorEl.textContent = "Failed to load tasks.";
-            }
-          }
-        });
-      } catch (e) {
-        console.error("Firebase initialization failed:", e);
-        showAlert("Failed to initialize Firebase. Please check the configuration.");
-        loadingIndicatorEl.textContent = "Failed to load tasks.";
-      }
-    }
-
-    // --- Firestore Data Listener ---
-    function startListeningForTasks() {
-      if (!db || !userId) return;
-      const tasksCollectionRef = collection(db, `artifacts/${__app_id}/users/${userId}/tasks`);
-      onSnapshot(tasksCollectionRef, (snapshot) => {
-        tasks = snapshot.docs.map(doc => {
-          const data = doc.data();
-          return { id: doc.id, ...data, subtasks: data.subtasks || [] };
-        });
-        tasks.sort((a, b) => {
-          const priorityOrder = { 'High': 3, 'Medium': 2, 'Low': 1 };
-          const priorityDiff = priorityOrder[b.priority] - priorityOrder[a.priority];
-          if (priorityDiff !== 0) return priorityDiff;
-          const dateA = a.dueDate ? new Date(a.dueDate) : new Date(8640000000000000);
-          const dateB = b.dueDate ? new Date(b.dueDate) : new Date(8640000000000000);
-          return dateA - dateB;
-        });
-        renderApp();
-      }, (e) => {
-        console.error("Error fetching tasks:", e);
-        showAlert("Failed to fetch tasks. Please refresh the page.");
-        loadingIndicatorEl.textContent = "Failed to load tasks.";
-      });
+      loadTasksFromLocalStorage();
+      renderApp();
     }
 
     // --- CRUD Operations ---
-    async function handleAddTask(e) {
+    function handleAddTask(e) {
       e.preventDefault();
       const text = newTaskTextEl.value.trim();
       const priority = newTaskPriorityEl.value;
@@ -279,136 +221,116 @@
       const isRecurring = isRecurringEl.checked;
       const recurringFrequency = isRecurring ? recurringFrequencyEl.value : null;
 
-      if (!text || !dueDate || !userId || !db) {
+      if (!text || !dueDate) {
         showAlert('Please enter a task, priority, and due date.');
         return;
       }
-      try {
-        const tasksCollectionRef = collection(db, `artifacts/${__app_id}/users/${userId}/tasks`);
-        await addDoc(tasksCollectionRef, {
-          text,
+
+      const newTask = {
+        id: crypto.randomUUID(),
+        text,
+        completed: false,
+        priority,
+        dueDate,
+        isRecurring,
+        recurringFrequency,
+        subtasks: [],
+        createdAt: new Date().toISOString()
+      };
+      
+      tasks.push(newTask);
+      sortAndSaveTasks();
+      taskForm.reset();
+      isRecurringEl.checked = false;
+      recurringFrequencyEl.style.display = 'none';
+      renderApp();
+    }
+
+    function toggleComplete(id) {
+      const taskIndex = tasks.findIndex(t => t.id === id);
+      if (taskIndex === -1) return;
+
+      const task = tasks[taskIndex];
+      task.completed = !task.completed;
+
+      if (task.isRecurring && task.completed) {
+        let newDueDate;
+        const currentDueDate = parseISO(task.dueDate);
+        switch (task.recurringFrequency) {
+          case 'Daily': newDueDate = format(addDays(currentDueDate, 1), 'yyyy-MM-dd'); break;
+          case 'Weekly': newDueDate = format(addWeeks(currentDueDate, 1), 'yyyy-MM-dd'); break;
+          case 'Monthly': newDueDate = format(addMonths(currentDueDate, 1), 'yyyy-MM-dd'); break;
+          default: newDueDate = task.dueDate;
+        }
+
+        const newTask = {
+          ...task,
+          id: crypto.randomUUID(),
           completed: false,
-          priority,
-          dueDate,
-          isRecurring,
-          recurringFrequency,
-          subtasks: [],
-          createdAt: new Date().toISOString()
-        });
-        taskForm.reset();
-        isRecurringEl.checked = false;
-        recurringFrequencyEl.style.display = 'none';
-      } catch (e) {
-        console.error("Error adding document:", e);
-        showAlert("Failed to add task. Please try again.");
+          dueDate: newDueDate,
+          subtasks: task.subtasks.map(sub => ({...sub, completed: false})),
+        };
+        tasks.push(newTask);
       }
+      sortAndSaveTasks();
+      renderApp();
     }
 
-    async function toggleComplete(id, currentStatus, isTaskRecurring, recurringFreq, dueDate) {
-      if (!userId || !db) {
-        showAlert('Application is not ready. Please wait.');
-        return;
-      }
-      try {
-        const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, id);
-        await updateDoc(taskDocRef, { completed: !currentStatus });
-
-        if (isTaskRecurring && !currentStatus) {
-          let newDueDate;
-          const currentDueDate = parseISO(dueDate);
-          switch (recurringFreq) {
-            case 'Daily': newDueDate = format(addDays(currentDueDate, 1), 'yyyy-MM-dd'); break;
-            case 'Weekly': newDueDate = format(addWeeks(currentDueDate, 1), 'yyyy-MM-dd'); break;
-            case 'Monthly': newDueDate = format(addMonths(currentDueDate, 1), 'yyyy-MM-dd'); break;
-            default: newDueDate = dueDate;
-          }
-
-          const taskToCopy = tasks.find(t => t.id === id);
-          if (taskToCopy) {
-            const tasksCollectionRef = collection(db, `artifacts/${__app_id}/users/${userId}/tasks`);
-            await addDoc(tasksCollectionRef, {
-              ...taskToCopy,
-              text: taskToCopy.text,
-              completed: false,
-              dueDate: newDueDate,
-              subtasks: taskToCopy.subtasks.map(sub => ({...sub, completed: false})),
-              createdAt: new Date().toISOString(),
-              isRecurring: true,
-              recurringFrequency: recurringFreq,
-            });
-          }
-        }
-      } catch (e) {
-        console.error("Error updating document:", e);
-        showAlert("Failed to update task. Please try again.");
-      }
+    function deleteTask(id) {
+      tasks = tasks.filter(task => task.id !== id);
+      sortAndSaveTasks();
+      renderApp();
     }
-
-    async function deleteTask(id) {
-      if (!userId || !db) {
-        showAlert('Application is not ready. Please wait.');
-        return;
-      }
-      try {
-        const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, id);
-        await deleteDoc(taskDocRef);
-      } catch (e) {
-        console.error("Error deleting document:", e);
-        showAlert("Failed to delete task. Please try again.");
-      }
-    }
-
+    
     // --- Subtask Operations ---
-    async function addSubtask(taskId, text) {
-        if (!text.trim() || !userId || !db) return;
-        try {
-            const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, taskId);
-            const task = tasks.find(t => t.id === taskId);
-            const newSubtasks = [...task.subtasks, { text: text.trim(), completed: false }];
-            await updateDoc(taskDocRef, { subtasks: newSubtasks });
-        } catch (e) {
-            console.error("Error adding subtask:", e);
-            showAlert("Failed to add subtask. Please try again.");
+    function addSubtask(taskId, text) {
+        if (!text.trim()) return;
+        const task = tasks.find(t => t.id === taskId);
+        if (task) {
+            task.subtasks.push({ text: text.trim(), completed: false });
+            saveTasksToLocalStorage();
+            renderApp();
         }
     }
 
-    async function toggleSubtask(taskId, subtaskIndex, currentStatus) {
-        if (!userId || !db) return;
-        try {
-            const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, taskId);
-            const task = tasks.find(t => t.id === taskId);
-            const updatedSubtasks = [...task.subtasks];
-            updatedSubtasks[subtaskIndex].completed = !currentStatus;
-            await updateDoc(taskDocRef, { subtasks: updatedSubtasks });
-        } catch (e) {
-            console.error("Error toggling subtask:", e);
-            showAlert("Failed to toggle subtask. Please try again.");
+    function toggleSubtask(taskId, subtaskIndex) {
+        const task = tasks.find(t => t.id === taskId);
+        if (task && task.subtasks[subtaskIndex]) {
+            task.subtasks[subtaskIndex].completed = !task.subtasks[subtaskIndex].completed;
+            saveTasksToLocalStorage();
+            renderApp();
         }
     }
 
-    async function deleteSubtask(taskId, subtaskIndex) {
-        if (!userId || !db) return;
-        try {
-            const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, taskId);
-            const task = tasks.find(t => t.id === taskId);
-            const updatedSubtasks = task.subtasks.filter((_, index) => index !== subtaskIndex);
-            await updateDoc(taskDocRef, { subtasks: updatedSubtasks });
-        } catch (e) {
-            console.error("Error deleting subtask:", e);
-            showAlert("Failed to delete subtask. Please try again.");
+    function deleteSubtask(taskId, subtaskIndex) {
+        const task = tasks.find(t => t.id === taskId);
+        if (task) {
+            task.subtasks = task.subtasks.filter((_, index) => index !== subtaskIndex);
+            saveTasksToLocalStorage();
+            renderApp();
         }
     }
 
     // --- UI Rendering Functions ---
+    function sortAndSaveTasks() {
+      tasks.sort((a, b) => {
+        const priorityOrder = { 'High': 3, 'Medium': 2, 'Low': 1 };
+        const priorityDiff = priorityOrder[b.priority] - priorityOrder[a.priority];
+        if (priorityDiff !== 0) return priorityDiff;
+        const dateA = a.dueDate ? new Date(a.dueDate) : new Date(8640000000000000);
+        const dateB = b.dueDate ? new Date(b.dueDate) : new Date(8640000000000000);
+        return dateA - dateB;
+      });
+      saveTasksToLocalStorage();
+    }
+
     function renderApp() {
-      loadingIndicatorEl.style.display = 'none';
       if (currentView === 'list') {
         renderTasksList();
       } else {
         renderCalendar();
       }
       updateTitle();
-      updateUserIdDisplay();
     }
 
     function updateTitle() {
@@ -417,15 +339,6 @@
       } else {
         appTitleEl.textContent = 'My Tasks';
       }
-    }
-
-    function updateUserIdDisplay() {
-        if (userId) {
-            userIdDisplayEl.textContent = `User ID: ${userId}`;
-            userIdDisplayEl.style.display = 'block';
-        } else {
-            userIdDisplayEl.style.display = 'none';
-        }
     }
 
     function renderTasksList() {
@@ -695,18 +608,12 @@
       const target = e.target;
       if (target.type === 'checkbox') {
           if (target.dataset.taskId) {
-              const task = tasks.find(t => t.id === target.dataset.taskId);
-              if (task) {
-                  toggleComplete(task.id, task.completed, task.isRecurring, task.recurringFrequency, task.dueDate);
-              }
+              toggleComplete(target.dataset.taskId);
           } else if (target.dataset.subtaskToggle) {
               const subtaskParts = target.dataset.subtaskToggle.split('-');
               const taskId = subtaskParts[0];
               const subtaskIndex = parseInt(subtaskParts[1]);
-              const task = tasks.find(t => t.id === taskId);
-              if (task && task.subtasks[subtaskIndex]) {
-                  toggleSubtask(taskId, subtaskIndex, task.subtasks[subtaskIndex].completed);
-              }
+              toggleSubtask(taskId, subtaskIndex);
           }
       }
     });
@@ -721,23 +628,17 @@
       }
     });
 
-    async function saveEditedTask(id, text) {
+    function saveEditedTask(id, text) {
         if (!text.trim()) {
             showAlert('Task cannot be empty.');
             return;
         }
-        if (!userId || !db) {
-            showAlert('Application is not ready. Please wait.');
-            return;
-        }
-        try {
-            const taskDocRef = doc(db, `artifacts/${__app_id}/users/${userId}/tasks`, id);
-            await updateDoc(taskDocRef, { text: text });
+        const task = tasks.find(t => t.id === id);
+        if (task) {
+            task.text = text.trim();
             editingTaskId = null;
-            renderTasksList();
-        } catch (e) {
-            console.error("Error saving edited document:", e);
-            showAlert("Failed to save task. Please try again.");
+            sortAndSaveTasks();
+            renderApp();
         }
     }
 
